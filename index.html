@@ -122,6 +122,48 @@ table.t tr.sum td{background:var(--tint);font-weight:700}
 .chg .tile .v{font-size:clamp(24px,4vw,34px)}
 @media (max-width:720px){.chg{grid-template-columns:1fr}}
 
+/* 3D viewer */
+.pager{display:flex;align-items:center;gap:8px;font:600 16px var(--display);font-variant-numeric:tabular-nums}
+.btn.sq{min-width:44px;padding:0;font-size:20px}
+.btn[aria-pressed="true"]{background:var(--ink);color:var(--amber)}
+.viewer{margin-top:12px;border:2px solid var(--ink);border-radius:12px;overflow:hidden;background:#fff}
+.v-tools{display:flex;flex-wrap:wrap;gap:8px;padding:10px;border-bottom:2px solid var(--ink);background:var(--paper)}
+.stage3d{height:min(62vh,440px);display:grid;place-items:center;padding:12px;cursor:grab;touch-action:pan-y;user-select:none;
+  background:linear-gradient(#fff,#F4F1E8)}
+.stage3d:active{cursor:grabbing}
+.stage3d svg{width:100%;height:100%;display:block}
+.stage3d .empty{text-align:center}
+.v-cap{padding:10px 14px;border-top:2px solid var(--ink);font-size:16px;line-height:1.5}
+.v-cap b{font-family:var(--display)}
+.legend{display:flex;flex-wrap:wrap;gap:6px 16px;margin-top:4px;font-size:15px}
+.legend i{display:inline-block;width:14px;height:14px;margin-right:6px;border:1.5px solid var(--ink);border-radius:3px;vertical-align:-2px}
+#printPlan{display:none}
+@media print{
+  @page{size:A4;margin:12mm}
+  body{background:#fff;font-size:12pt}
+  body>header,body>main{display:none!important}
+  #printPlan{display:block;color:#000}
+  #printPlan h1{font:700 20pt/1.2 var(--display);color:#000;margin:0 0 2mm}
+  #printPlan h2{font:600 13pt/1.3 var(--display);margin:6mm 0 2mm}
+  #printPlan .meta{font-size:10pt;color:#333;margin:0 0 4mm}
+  #printPlan h2{break-after:avoid;page-break-after:avoid}
+  #printPlan table.t{font-size:9.5pt}
+  #printPlan table.t th,#printPlan table.t td{padding:1.5mm 2.5mm}
+  #printPlan table.t thead th{background:#0B2545!important;color:#fff!important;-webkit-print-color-adjust:exact;print-color-adjust:exact}
+  #printPlan .tbl-wrap{overflow:visible}
+  #printPlan .figs{display:grid;grid-template-columns:1fr 1fr;gap:4mm}
+  #printPlan figure{margin:0;border:1px solid #999;border-radius:2mm;padding:2mm;break-inside:avoid}
+  #printPlan figure.wide{grid-column:1/-1}
+  #printPlan figure svg{width:100%;height:62mm;display:block}
+  #printPlan figure.wide svg{height:80mm}
+  #printPlan figcaption{font-size:9.5pt;line-height:1.4}
+  #printPlan .rec{font-size:11pt}
+  #printPlan .bar{display:none}
+  #printPlan *{-webkit-print-color-adjust:exact;print-color-adjust:exact}
+  #printPlan .sign{display:grid;grid-template-columns:repeat(3,1fr);gap:8mm;margin-top:10mm;font-size:10pt}
+  #printPlan .sign div{border-top:1px solid #000;padding-top:1.5mm;text-align:center}
+}
+
 .foot{margin:0;font-size:14px;line-height:1.6;color:var(--muted)}
 #status{min-height:24px;font:600 15px/1.6 var(--display)}
 #fallback{display:none;width:100%;min-height:120px;margin-top:10px;padding:10px;border:2px solid var(--ink);border-radius:8px;font:500 15px/1.5 var(--body);color:var(--ink);background:#fff}
@@ -289,6 +331,35 @@ table.t tr.sum td{background:var(--tint);font-weight:700}
     <div class="tbl-wrap" style="margin-top:12px"><table class="t" id="t-ctr"></table></div>
     <p class="rec" id="ctr-rec"></p>
 
+    <h3>ภาพการจัดเรียง</h3>
+    <div class="controls">
+      <div>
+        <span class="ctl-label" id="vk-label">ดูภาพ</span>
+        <div class="seg" role="radiogroup" aria-labelledby="vk-label" id="vkinds">
+          <label><input type="radio" name="vk" id="vk-pal" value="pal"><span>พาเลท 1 ใบ</span></label>
+          <label><input type="radio" name="vk" id="vk-ctr" value="ctr"><span>ในตู้</span></label>
+        </div>
+      </div>
+      <div id="v-item-wrap"><label class="ctl-label" for="v-item">รายการ</label><select id="v-item"></select></div>
+      <div id="v-ctr-wrap"><label class="ctl-label" for="v-ctr">ตู้</label><select id="v-ctr"></select></div>
+      <div id="v-ci-wrap">
+        <span class="ctl-label">ตู้ที่</span>
+        <div class="pager"><button type="button" class="btn sq" id="v-prev" aria-label="ตู้ก่อนหน้า">‹</button><span id="v-ci" aria-live="polite"></span><button type="button" class="btn sq" id="v-next" aria-label="ตู้ถัดไป">›</button></div>
+      </div>
+    </div>
+    <div class="viewer">
+      <div class="v-tools">
+        <button type="button" class="btn sq" id="v-left" aria-label="หมุนซ้าย">⟲</button>
+        <button type="button" class="btn sq" id="v-right" aria-label="หมุนขวา">⟳</button>
+        <button type="button" class="btn" id="v-top" aria-pressed="false">มองจากด้านบน</button>
+        <button type="button" class="btn" id="v-reset">มุมเริ่มต้น</button>
+      </div>
+      <div class="stage3d" id="stage3d" tabindex="0" aria-label="ภาพ 3 มิติ ลากหรือกดลูกศรซ้ายขวาเพื่อหมุน"></div>
+      <div class="v-cap" id="v-cap"></div>
+    </div>
+    <p class="note">ลากที่ภาพ หรือกดลูกศรซ้ายขวา เพื่อหมุนดู ภาพในตู้แบบ “กล่องลงพื้นตู้” จัดเป็นแถวจากหัวตู้ไปทางประตูทีละรายการ ซึ่งใกล้กับการโหลดจริงมากกว่า จำนวนตู้ในภาพจึงอาจมากกว่าในตารางที่คิดแบบเฉลี่ยเต็มตู้</p>
+    <div class="actions"><button type="button" class="btn primary" id="print-plan">พิมพ์แผนบรรจุ (Loading Plan)</button></div>
+
     <h3>น้ำหนักคิดค่าขนส่ง (Chargeable weight)</h3>
     <div class="chg" id="chg"></div>
     <p class="note">ขนาดภายในและน้ำหนักบรรทุกของตู้เป็นค่าโดยประมาณ แต่ละสายเรือต่างกันเล็กน้อย การวางจริงควรเผื่อช่องว่าง ค้ำยัน และระยะประตูตู้</p>
@@ -301,6 +372,7 @@ table.t tr.sum td{background:var(--tint);font-weight:700}
 
   <p class="foot">1 ลบ.ฟุต = 0.0283168 CBM · 1 CBM = 35.3147 ลบ.ฟุต · 1 CBM = 1,000,000 ลบ.ซม. = 1,000,000,000 ลบ.มม. · 1 ฟุต = 12 นิ้ว = 30.48 ซม. ค่าที่ได้เป็นการประมาณเบื้องต้น โปรดยืนยันกับผู้ให้บริการขนส่งก่อนใช้คิดค่าระวาง</p>
 </main>
+<div id="printPlan" aria-hidden="true"></div>
 
 <script>
 (function () {
@@ -395,6 +467,125 @@ table.t tr.sum td{background:var(--tint);font-weight:700}
     });
     return best;
   }
+  // เหมือน layerFit แต่คืนตำแหน่งกล่องทุกใบในชั้น [x, y, กว้าง, ยาว] (มม.) จัดให้อยู่กลางพื้นที่
+  function layerPlan(P, Q, a, b) {
+    var best = { n: 0, cfg: null }, E = 1e-6, rects = [];
+    if (!(a > 0 && b > 0)) return { n: 0, rects: rects };
+    [[a, b], [b, a]].forEach(function (o) {
+      var x = o[0], y = o[1], i, n;
+      for (i = 0; i * x <= P + E; i++) {
+        n = i * Math.floor((Q + E) / y) + Math.floor((P - i * x + E) / y) * Math.floor((Q + E) / x);
+        if (n > best.n) best = { n: n, cfg: ['P', x, y, i] };
+      }
+      for (i = 0; i * y <= Q + E; i++) {
+        n = i * Math.floor((P + E) / x) + Math.floor((Q - i * y + E) / x) * Math.floor((P + E) / y);
+        if (n > best.n) best = { n: n, cfg: ['Q', x, y, i] };
+      }
+    });
+    if (!best.cfg) return { n: 0, rects: rects };
+    var c = best.cfg, x = c[1], y = c[2], i = c[3], u, v, nu, nv;
+    if (c[0] === 'P') {
+      nv = Math.floor((Q + E) / y);
+      for (u = 0; u < i; u++) for (v = 0; v < nv; v++) rects.push([u * x, v * y, x, y]);
+      nu = Math.floor((P - i * x + E) / y); nv = Math.floor((Q + E) / x);
+      for (u = 0; u < nu; u++) for (v = 0; v < nv; v++) rects.push([i * x + u * y, v * x, y, x]);
+    } else {
+      nu = Math.floor((P + E) / x);
+      for (v = 0; v < i; v++) for (u = 0; u < nu; u++) rects.push([u * x, v * y, x, y]);
+      nv = Math.floor((Q - i * y + E) / x); nu = Math.floor((P + E) / y);
+      for (v = 0; v < nv; v++) for (u = 0; u < nu; u++) rects.push([u * y, i * y + v * x, y, x]);
+    }
+    var mx = 0, my = 0;
+    rects.forEach(function (r) { mx = Math.max(mx, r[0] + r[2]); my = Math.max(my, r[1] + r[3]); });
+    var ox = (P - mx) / 2, oy = (Q - my) / 2;
+    rects.forEach(function (r) { r[0] += ox; r[1] += oy; });
+    return { n: best.n, rects: rects, w: mx, l: my, ox: ox, oy: oy };
+  }
+
+  // ---------- ภาพ 3 มิติ (SVG, ไม่ใช้ไลบรารี) ----------
+  // แกน: x = ความยาว, y = ความกว้าง, z = ความสูง (มม.) · az = มุมหมุนรอบแกนตั้ง, el = มุมก้ม (90 = มองจากด้านบน)
+  var ITEM_COLORS = ['#FFB703', '#7FB7FF', '#F2896B', '#8FD19E', '#C6A4F2', '#F7D25E', '#6FD3D0', '#F4A6C6'];
+  function shade(hex, k) {
+    var n = parseInt(hex.slice(1), 16), r = (n >> 16) & 255, g = (n >> 8) & 255, b = n & 255;
+    return 'rgb(' + Math.round(r * k) + ',' + Math.round(g * k) + ',' + Math.round(b * k) + ')';
+  }
+  function render3d(boxes, o) {
+    var az = o.az * Math.PI / 180, el = Math.max(5, Math.min(90, o.el)) * Math.PI / 180;
+    var ca = Math.cos(az), sa = Math.sin(az), ce = Math.cos(el), se = Math.sin(el);
+    var cx = -ce * sa, cy = -ce * ca, E = 1e-6; // ทิศทางจากฉากไปหาผู้ดู (แกน x, y)
+    function P(x, y, z) { var xr = x * ca - y * sa, yr = x * sa + y * ca; return [xr, -z * ce - yr * se]; }
+    var back = (o.back || []).slice(), frame = (o.frame || []).slice(), labels = (o.labels || []).slice();
+    if (o.room) { // ตู้: พื้นและผนังด้านไกลวาดทึบอ่อนๆ ด้านใกล้เป็นเส้นประ
+      var R = o.room, L = R.L, W = R.W, H = R.H, wx = cx > 0 ? 0 : L, wy = cy > 0 ? 0 : W, nx = L - wx, ny = W - wy;
+      back.push({ pts: [[0, 0, 0], [L, 0, 0], [L, W, 0], [0, W, 0]], fill: '#ECE7DA' });
+      back.push({ pts: [[wx, 0, 0], [wx, W, 0], [wx, W, H], [wx, 0, H]], fill: '#F3F0E8' });
+      back.push({ pts: [[0, wy, 0], [L, wy, 0], [L, wy, H], [0, wy, H]], fill: '#F6F3EC' });
+      frame.push([nx, 0, H, nx, W, H, 1], [0, ny, H, L, ny, H, 1], [nx, ny, 0, nx, ny, H, 1], [nx, 0, 0, nx, W, 0, 1], [0, ny, 0, L, ny, 0, 1]);
+      labels.push([L, W / 2, H * 1.12, 'ประตู'], [0, W / 2, H * 1.12, 'หัวตู้']);
+    }
+    var minX = Infinity, minY = Infinity, maxX = -Infinity, maxY = -Infinity;
+    function grow(p) { if (p[0] < minX) minX = p[0]; if (p[0] > maxX) maxX = p[0]; if (p[1] < minY) minY = p[1]; if (p[1] > maxY) maxY = p[1]; }
+    function corners(b) {
+      var pts = [], i;
+      for (i = 0; i < 8; i++) pts.push(P(b.x + (i & 1 ? b.w : 0), b.y + (i & 2 ? b.l : 0), b.z + (i & 4 ? b.h : 0)));
+      return pts;
+    }
+    boxes.forEach(function (b) {
+      b._c = corners(b);
+      var x0 = Infinity, x1 = -Infinity, y0 = Infinity, y1 = -Infinity;
+      b._c.forEach(function (p) { grow(p); if (p[0] < x0) x0 = p[0]; if (p[0] > x1) x1 = p[0]; if (p[1] < y0) y0 = p[1]; if (p[1] > y1) y1 = p[1]; });
+      b._bb = [x0, x1, y0, y1];
+    });
+    frame.forEach(function (seg) { grow(P(seg[0], seg[1], seg[2])); grow(P(seg[3], seg[4], seg[5])); });
+    back.forEach(function (q) { q.pts.forEach(function (v) { grow(P(v[0], v[1], v[2])); }); });
+    labels.forEach(function (lb) { grow(P(lb[0], lb[1], lb[2])); });
+    // ลำดับการวาด: กล่องที่อยู่หลังวาดก่อน (แยกกันด้วยระนาบตั้งฉากแกนใดแกนหนึ่ง)
+    function behind(a, b) {
+      if (a.z + a.h <= b.z + E) return true;
+      if (b.z + b.h <= a.z + E) return false;
+      if (a.x + a.w <= b.x + E) return cx > 0;
+      if (b.x + b.w <= a.x + E) return cx < 0;
+      if (a.y + a.l <= b.y + E) return cy > 0;
+      if (b.y + b.l <= a.y + E) return cy < 0;
+      return false;
+    }
+    var n = boxes.length, after = [], i, j;
+    for (i = 0; i < n; i++) after.push([]);
+    for (i = 0; i < n; i++) for (j = i + 1; j < n; j++) {
+      var A = boxes[i]._bb, B = boxes[j]._bb;
+      if (A[1] <= B[0] || B[1] <= A[0] || A[3] <= B[2] || B[3] <= A[2]) continue;
+      if (behind(boxes[i], boxes[j])) after[j].push(i); else if (behind(boxes[j], boxes[i])) after[i].push(j);
+    }
+    var order = [], mark = new Uint8Array(n);
+    function visit(k) { if (mark[k]) return; mark[k] = 1; after[k].forEach(visit); order.push(k); }
+    var idx = boxes.map(function (b, k) { return k; }).sort(function (p, q) { return (boxes[p].z - boxes[q].z) || 0; });
+    idx.forEach(visit);
+    var f = function (p) { return p[0].toFixed(1) + ',' + p[1].toFixed(1); };
+    var poly = function (pts, fill, extra) { return '<polygon points="' + pts.map(f).join(' ') + '" fill="' + fill + '"' + (extra || '') + '/>'; };
+    var sw = (o.stroke || 1) * Math.max(maxX - minX, maxY - minY) / 600;
+    var out = '';
+    // ผนังด้านหลังและพื้นของตู้ (ถ้ามี) วาดก่อนกล่อง
+    back.forEach(function (q) { out += poly(q.pts.map(function (v) { return P(v[0], v[1], v[2]); }), q.fill, ' stroke="#0B2545" stroke-width="' + (sw * .6).toFixed(2) + '"'); });
+    order.forEach(function (k) {
+      var b = boxes[k], c = b._c, s = ' stroke="' + (b.stroke || '#0B2545') + '" stroke-width="' + (sw * (b.sw || 1)).toFixed(2) + '" stroke-linejoin="round"';
+      // หน้าในแนว x (ด้าน x=0 หรือ x=w) และแนว y แล้วด้านบน
+      var xf = cx > 0 ? [1, 3, 7, 5] : [0, 2, 6, 4], yf = cy > 0 ? [2, 3, 7, 6] : [0, 1, 5, 4];
+      if (Math.abs(cx) > 1e-3) out += poly(xf.map(function (t) { return c[t]; }), shade(b.fill, .82), s);
+      if (Math.abs(cy) > 1e-3) out += poly(yf.map(function (t) { return c[t]; }), shade(b.fill, .68), s);
+      out += poly([4, 5, 7, 6].map(function (t) { return c[t]; }), b.fill, s);
+    });
+    frame.forEach(function (seg) {
+      var a = P(seg[0], seg[1], seg[2]), b = P(seg[3], seg[4], seg[5]);
+      out += '<line x1="' + a[0].toFixed(1) + '" y1="' + a[1].toFixed(1) + '" x2="' + b[0].toFixed(1) + '" y2="' + b[1].toFixed(1) + '" stroke="#0B2545" stroke-width="' + (sw * 1.2).toFixed(2) + '"' + (seg[6] ? ' stroke-dasharray="' + (sw * 6).toFixed(1) + ' ' + (sw * 4).toFixed(1) + '"' : '') + '/>';
+    });
+    labels.forEach(function (lb) {
+      var p = P(lb[0], lb[1], lb[2]);
+      out += '<text x="' + p[0].toFixed(1) + '" y="' + p[1].toFixed(1) + '" font-size="' + (sw * 26).toFixed(1) + '" font-family="Prompt,Sarabun,sans-serif" font-weight="600" fill="#0B2545" text-anchor="middle">' + esc(lb[3]) + '</text>';
+    });
+    var pad = Math.max(maxX - minX, maxY - minY) * .04;
+    return '<svg xmlns="http://www.w3.org/2000/svg" viewBox="' + [minX - pad, minY - pad, maxX - minX + 2 * pad, maxY - minY + 2 * pad].map(function (v) { return v.toFixed(1); }).join(' ') + '" role="img" aria-label="' + esc(o.label || 'ภาพการจัดเรียง') + '">' + out + '</svg>';
+  }
+
   function pnum(k) { var v = num(S.plan[k]); return v >= 0 ? v : NaN; }
   function palletSize() {
     var p = PALLETS[S.plan.type];
@@ -518,6 +709,7 @@ table.t tr.sum td{background:var(--tint);font-weight:700}
     elHint.hidden = !S.example;
     renderHow();
     renderPlan();
+    renderView();
     save();
   }
 
@@ -643,6 +835,228 @@ table.t tr.sum td{background:var(--tint);font-weight:700}
       tile('ทางเรือ LCL (W/M)', fmt(D.kgKnown ? Math.max(D.cbm, ton) : D.cbm, 3), 'RT', D.kgKnown ? fmt(D.cbm, 3) + ' CBM vs ' + fmt(ton, 3) + ' ตัน → ใช้ค่าที่มากกว่า' : '1 CBM = 1 ตัน ใช้ค่าที่มากกว่า')
     ) : '<p class="empty">กรอกรายการกล่องเพื่อคำนวณ</p>';
   }
+
+  // ---------- ฉากสำหรับภาพ 3 มิติ ----------
+  function colorOf(it) { return ITEM_COLORS[it.i % ITEM_COLORS.length]; }
+  // กล่องบนพาเลท 1 ใบ: วางทีละชั้นตามแบบที่คำนวณได้ · rot = หมุนพาเลท 90° (สลับแกน)
+  function palletBoxes(it, count, x0, y0, z0, rot, out) {
+    var ps = palletSize(), ph = pnum('ph') || 0, c = it.c, lp = layerPlan(ps[0], ps[1], c.wmm, c.lmm), k;
+    var pw = rot ? ps[1] : ps[0], pl = rot ? ps[0] : ps[1];
+    if (ph > 0) out.push({ x: x0, y: y0, z: z0, w: pw, l: pl, h: ph, fill: '#C99A5E', sw: .7 });
+    for (k = 0; k < count && lp.n > 0; k++) {
+      var r = lp.rects[k % lp.n], L = Math.floor(k / lp.n);
+      out.push(rot ? { x: x0 + r[1], y: y0 + r[0], z: z0 + ph + L * c.hmm, w: r[3], l: r[2], h: c.hmm, fill: colorOf(it) }
+                   : { x: x0 + r[0], y: y0 + r[1], z: z0 + ph + L * c.hmm, w: r[2], l: r[3], h: c.hmm, fill: colorOf(it) });
+    }
+    return lp;
+  }
+  // พาเลทเป็นก้อนเดียว (ใช้ตอนกล่องในตู้เยอะเกินจะวาดทีละใบ)
+  function palletBlock(it, count, x0, y0, z0, rot, out) {
+    var ps = palletSize(), ph = pnum('ph') || 0, c = it.c, lp = layerPlan(ps[0], ps[1], c.wmm, c.lmm);
+    var pw = rot ? ps[1] : ps[0], pl = rot ? ps[0] : ps[1], layers = Math.ceil(count / Math.max(1, lp.n));
+    if (ph > 0) out.push({ x: x0, y: y0, z: z0, w: pw, l: pl, h: ph, fill: '#C99A5E', sw: .7 });
+    out.push(rot ? { x: x0 + lp.oy, y: y0 + lp.ox, z: z0 + ph, w: lp.l, l: lp.w, h: layers * c.hmm, fill: colorOf(it) }
+                 : { x: x0 + lp.ox, y: y0 + lp.oy, z: z0 + ph, w: lp.w, l: lp.l, h: layers * c.hmm, fill: colorOf(it) });
+  }
+  function palletScene(it) {
+    var boxes = [], p = it.p, count = Math.min(p.per, it.c.q), ps = palletSize();
+    var lp = palletBoxes(it, count, 0, 0, 0, false, boxes);
+    var layers = Math.ceil(count / lp.n), h = (pnum('ph') || 0) + layers * it.c.hmm;
+    return {
+      boxes: boxes, label: 'พาเลทของ ' + it.name,
+      cap: '<b>' + esc(it.name) + '</b>: ' + fmtT(count, 0) + ' กล่อง/พาเลท (' + lp.n + ' กล่องต่อชั้น × ' + layers + ' ชั้น) · พาเลท ' +
+        fmtT(ps[0], 0) + '×' + fmtT(ps[1], 0) + ' มม. สูงรวม ' + fmtT(h, 0) + ' มม.' + (p.kgLimited ? ' · จำกัดด้วยน้ำหนัก' : '') +
+        (p.pallets > 1 ? ' · ใช้ทั้งหมด ' + p.pallets + ' พาเลท' : '')
+    };
+  }
+  // จัดสินค้าทั้งหมดลงตู้ ct คืนรายการตู้ แต่ละตู้มีกล่องสำหรับวาดและยอดต่อรายการ
+  function containerScenes(ct) {
+    var D = planData(), list = [], ctrs = [], note = '';
+    if (!D.items.length) return { ctrs: ctrs, note: 'กรอกรายการกล่องเพื่อดูภาพ' };
+    if (S.plan.mode === 'pal') {
+      if (!D.palOk) return { ctrs: ctrs, note: 'มีรายการที่จัดพาเลทไม่ได้ ตรวจตารางจำนวนต่อพาเลท' };
+      if (D.maxPalH > ct.H) return { ctrs: ctrs, note: 'พาเลทสูงเกินตู้ ' + ct.n };
+      var ps = palletSize(), ph = pnum('ph') || 0;
+      var slots = layerPlan(ct.L, ct.W, ps[0], ps[1]).rects.sort(function (a, b) { return (a[0] - b[0]) || (a[1] - b[1]); });
+      if (!slots.length) return { ctrs: ctrs, note: 'พาเลทใหญ่กว่าตู้' };
+      var tiers = S.plan.stack ? Math.max(1, Math.floor(ct.H / D.maxPalH)) : 1, per = slots.length * tiers;
+      D.items.forEach(function (it) {
+        var p = it.p, j;
+        for (j = 0; j < p.pallets; j++) {
+          var cnt = j < p.pallets - 1 ? p.per : it.c.q - (p.pallets - 1) * p.per;
+          list.push({ it: it, cnt: cnt, h: ph + Math.ceil(cnt / p.perLayer) * it.c.hmm });
+        }
+      });
+      for (var k = 0; k * per < list.length; k++) {
+        var part = list.slice(k * per, (k + 1) * per), boxes = [], tally = {}, zTop = {};
+        part.forEach(function (pl) { tally[pl.it.name] = (tally[pl.it.name] || { it: pl.it, n: 0, pal: 0 }); tally[pl.it.name].n += pl.cnt; tally[pl.it.name].pal++; });
+        var many = part.reduce(function (a, pl) { return a + pl.cnt; }, 0) > 700;
+        part.forEach(function (pl, idx) {
+          var s = Math.floor(idx / tiers), r = slots[s], rot = Math.abs(r[2] - ps[0]) > 1e-6, z = zTop[s] || 0;
+          (many ? palletBlock : palletBoxes)(pl.it, pl.cnt, r[0], r[1], z, rot, boxes);
+          zTop[s] = z + pl.h;
+        });
+        ctrs.push({ boxes: boxes, tally: tally, used: part.length, cap: per, unit: 'พาเลท' });
+      }
+    } else {
+      var cur = null, x = 0;
+      var next = function () { cur = { boxes: [], tally: {}, len: 0 }; ctrs.push(cur); x = 0; };
+      next();
+      D.items.forEach(function (it) {
+        if (note) return;
+        var c = it.c, best = null;
+        [[c.wmm, c.lmm], [c.lmm, c.wmm]].forEach(function (o) {
+          var nW = Math.floor(ct.W / o[0] + 1e-9), nH = Math.floor(ct.H / c.hmm + 1e-9), n = nW * nH;
+          if (n > 0 && o[1] <= ct.L && (!best || n / o[1] > best.n / best.d)) best = { a: o[0], d: o[1], nW: nW, nH: nH, n: n };
+        });
+        if (!best) { note = esc(it.name) + ' ใส่ตู้ ' + ct.n + ' ไม่ได้'; return; }
+        var left = it.c.q;
+        while (left > 0) {
+          if (x + best.d > ct.L + 1e-6) next();
+          var cnt = Math.min(best.n, left), cols = Math.min(cnt, best.nW), rows = Math.ceil(cnt / best.nW), wid = cols * best.a;
+          cur.boxes.push({ x: x, y: (ct.W - wid) / 2, z: 0, w: best.d, l: wid, h: rows * c.hmm, fill: colorOf(it) });
+          cur.tally[it.name] = cur.tally[it.name] || { it: it, n: 0 };
+          cur.tally[it.name].n += cnt;
+          x += best.d; cur.len = x; left -= cnt;
+        }
+      });
+      if (note) return { ctrs: [], note: note };
+      ctrs.forEach(function (cc) { cc.unit = 'ความยาวตู้'; cc.usedLen = cc.len; });
+    }
+    return { ctrs: ctrs, note: note };
+  }
+  function legendHtml(tally) {
+    return '<div class="legend">' + Object.keys(tally).map(function (k) {
+      var t = tally[k];
+      return '<span><i style="background:' + colorOf(t.it) + '"></i>' + esc(k) + ' ' + fmtT(t.n, 0) + ' กล่อง' + (t.pal ? ' (' + t.pal + ' พาเลท)' : '') + '</span>';
+    }).join('') + '</div>';
+  }
+  function bestCtr() { // ตู้ที่แนะนำ ตามเหตุผลเดียวกับข้อความแนะนำ
+    var D = planData(), res = CTRS.map(function (ct) { return ctrNeed(ct, D); }), i;
+    for (i = 0; i < CTRS.length; i++) if (res[i].need === 1) return CTRS[i].k;
+    if (!isNaN(res[1].need) && res[1].need <= res[2].need) return CTRS[1].k;
+    return CTRS[2].k;
+  }
+  function ctrScene(ct, ci) {
+    var sc = containerScenes(ct), cc = sc.ctrs[ci];
+    if (!cc) return { note: sc.note || 'ไม่มีสินค้าในตู้นี้', count: sc.ctrs.length };
+    var fill = S.plan.mode === 'pal' ? 'ใช้ ' + cc.used + ' จาก ' + cc.cap + ' ช่องพาเลท' : 'ใช้ความยาวตู้ ' + fmtT(cc.usedLen / 1000, 2) + ' จาก ' + fmtT(ct.L / 1000, 2) + ' ม. (' + pct(cc.usedLen / ct.L) + ')';
+    return {
+      boxes: cc.boxes, room: { L: ct.L, W: ct.W, H: ct.H }, count: sc.ctrs.length, label: ct.n + ' ตู้ที่ ' + (ci + 1),
+      cap: '<b>' + ct.n + ' ตู้ที่ ' + (ci + 1) + ' จาก ' + sc.ctrs.length + '</b> · ' + fill + legendHtml(cc.tally)
+    };
+  }
+
+  // ---------- ตัวดูภาพ ----------
+  var V = { az: -35, el: 32 };
+  function viewState() {
+    S.view = S.view || {};
+    var v = S.view;
+    if (v.kind !== 'ctr') v.kind = 'pal';
+    if (typeof v.az !== 'number') v.az = V.az;
+    if (typeof v.el !== 'number') v.el = V.el;
+    return v;
+  }
+  function renderView() {
+    var v = viewState(), D = planData(), stage = $('stage3d'), sc;
+    $('vk-' + v.kind).checked = true;
+    $('v-item-wrap').hidden = v.kind !== 'pal';
+    $('v-ctr-wrap').hidden = $('v-ci-wrap').hidden = v.kind !== 'ctr';
+    $('v-top').setAttribute('aria-pressed', String(v.el >= 89));
+    var items = D.items.filter(function (it) { return it.p.ok; });
+    $('v-item').innerHTML = items.map(function (it) { return '<option value="' + it.r.id + '">' + esc(it.name) + '</option>'; }).join('');
+    if (!items.some(function (it) { return it.r.id === v.item; })) v.item = items.length ? items[0].r.id : null;
+    if (v.item != null) $('v-item').value = String(v.item);
+    $('v-ctr').innerHTML = CTRS.map(function (c) { return '<option value="' + c.k + '">' + c.n + '</option>'; }).join('');
+    if (!v.ctr || !CTRS.some(function (c) { return c.k === v.ctr; })) v.ctr = bestCtr();
+    $('v-ctr').value = v.ctr;
+    if (v.kind === 'pal') {
+      var it = items.filter(function (x) { return x.r.id === v.item; })[0];
+      sc = it ? palletScene(it) : { note: D.items.length ? 'ยังจัดพาเลทไม่ได้ ตรวจตารางจำนวนต่อพาเลท' : 'กรอกรายการกล่องเพื่อดูภาพ' };
+    } else {
+      var ct = CTRS.filter(function (c) { return c.k === v.ctr; })[0];
+      var total = containerScenes(ct).ctrs.length;
+      v.ci = Math.max(0, Math.min(total - 1, v.ci || 0));
+      sc = ctrScene(ct, v.ci);
+      $('v-ci').textContent = total ? (v.ci + 1) + ' / ' + total : '—';
+      $('v-prev').disabled = v.ci <= 0; $('v-next').disabled = v.ci >= total - 1;
+    }
+    if (sc.note || !sc.boxes) { stage.innerHTML = '<p class="empty">' + sc.note + '</p>'; $('v-cap').innerHTML = ''; return; }
+    stage.innerHTML = render3d(sc.boxes, { az: v.az, el: v.el, room: sc.room, label: sc.label, stroke: sc.room ? .8 : 1 });
+    $('v-cap').innerHTML = sc.cap;
+  }
+  var raf = 0;
+  function reView() { if (!raf) raf = requestAnimationFrame(function () { raf = 0; renderView(); save(); }); }
+  function rotate(d) { var v = viewState(); v.az = ((v.az + d) % 360 + 360) % 360; if (v.el >= 89) v.el = V.el; reView(); }
+  (function () {
+    var stage = $('stage3d'), drag = null;
+    stage.addEventListener('pointerdown', function (e) { drag = { x: e.clientX, y: e.clientY, az: viewState().az, el: viewState().el }; stage.setPointerCapture(e.pointerId); });
+    stage.addEventListener('pointermove', function (e) {
+      if (!drag) return;
+      var v = viewState();
+      v.az = drag.az - (e.clientX - drag.x) * .5;
+      v.el = Math.max(10, Math.min(90, drag.el + (e.clientY - drag.y) * .3));
+      reView();
+    });
+    stage.addEventListener('pointerup', function () { drag = null; });
+    stage.addEventListener('pointercancel', function () { drag = null; });
+    stage.addEventListener('keydown', function (e) {
+      if (e.key === 'ArrowLeft') { rotate(15); e.preventDefault(); }
+      if (e.key === 'ArrowRight') { rotate(-15); e.preventDefault(); }
+    });
+  })();
+  $('v-left').addEventListener('click', function () { rotate(45); });
+  $('v-right').addEventListener('click', function () { rotate(-45); });
+  $('v-top').addEventListener('click', function () { var v = viewState(); v.el = v.el >= 89 ? V.el : 90; reView(); });
+  $('v-reset').addEventListener('click', function () { var v = viewState(); v.az = V.az; v.el = V.el; reView(); });
+  $('vkinds').addEventListener('change', function (e) { if (e.target.name === 'vk') { viewState().kind = e.target.value; reView(); } });
+  $('v-item').addEventListener('change', function (e) { viewState().item = +e.target.value; reView(); });
+  $('v-ctr').addEventListener('change', function (e) { var v = viewState(); v.ctr = e.target.value; v.ci = 0; reView(); });
+  $('v-prev').addEventListener('click', function () { viewState().ci--; reView(); });
+  $('v-next').addEventListener('click', function () { viewState().ci++; reView(); });
+
+  // ---------- ใบแผนบรรจุสำหรับพิมพ์ ----------
+  function buildPrint() {
+    var D = planData(), v = viewState(), ps = palletSize(), u = UNITS[S.unit].n;
+    var now = new Date(), date = now.toLocaleDateString('th-TH', { year: 'numeric', month: 'long', day: 'numeric' });
+    var h = '<h1>แผนบรรจุสินค้า (Loading Plan)</h1><p class="meta">พิมพ์วันที่ ' + date + ' · พาเลท ' + fmtT(ps[0], 0) + '×' + fmtT(ps[1], 0) +
+      ' มม. สูงรวมไม่เกิน ' + esc(S.plan.maxH) + ' มม. · บรรทุก' + (S.plan.mode === 'pal' ? 'บนพาเลท' + (S.plan.stack ? ' (ซ้อนได้)' : '') : 'แบบกล่องลงพื้นตู้') + '</p>';
+    // รายการกล่อง
+    h += '<h2>รายการสินค้า</h2><div class="tbl-wrap"><table class="t"><thead><tr><th>รายการ</th><th>ขนาด (' + u + ')</th><th>จำนวน</th><th>กก./กล่อง</th><th>CBM รวม</th><th>CFT รวม</th></tr></thead><tbody>';
+    var tq = 0, tm = 0;
+    D.items.forEach(function (it) {
+      var c = it.c; tq += c.q; tm += c.m3 * c.q;
+      h += '<tr><td>' + esc(it.name) + '</td><td>' + fmtT(c.w, 2) + '×' + fmtT(c.l, 2) + '×' + fmtT(c.h, 2) + '</td><td>' + fmtT(c.q, 0) + '</td><td>' + (c.kg >= 0 ? fmtT(c.kg, 2) : '—') + '</td><td>' + fmt(c.m3 * c.q, 3) + '</td><td>' + fmt(c.m3 * c.q / OUTS.cft.m3, 2) + '</td></tr>';
+    });
+    h += '<tr class="sum"><td>รวม</td><td></td><td>' + fmtT(tq, 0) + '</td><td>' + (D.kgKnown ? fmtT(D.kg, 1) + ' กก.' : '') + '</td><td>' + fmt(tm, 3) + '</td><td>' + fmt(tm / OUTS.cft.m3, 2) + '</td></tr></tbody></table></div>';
+    h += '<h2>จำนวนต่อพาเลท</h2><div class="tbl-wrap"><table class="t">' + $('t-pal').innerHTML + '</table></div>';
+    // ภาพพาเลทแต่ละรายการ
+    var pals = D.items.filter(function (it) { return it.p.ok; });
+    if (pals.length) {
+      h += '<div class="figs">' + pals.map(function (it) {
+        var sc = palletScene(it);
+        return '<figure>' + render3d(sc.boxes, { az: v.az, el: Math.min(v.el, 60), label: sc.label }) + '<figcaption>' + sc.cap + '</figcaption></figure>';
+      }).join('') + '</div>';
+    }
+    h += '<h2>ตู้คอนเทนเนอร์</h2><div class="tbl-wrap"><table class="t">' + $('t-ctr').innerHTML + '</table></div><p class="rec">' + esc($('ctr-rec').textContent) + '</p>';
+    var ct = CTRS.filter(function (c) { return c.k === v.ctr; })[0] || CTRS[2], all = containerScenes(ct);
+    if (all.ctrs.length) {
+      h += '<h2>การจัดเรียงใน ' + ct.n + ' (' + all.ctrs.length + ' ตู้)</h2><div class="figs">' + all.ctrs.slice(0, 8).map(function (cc, i) {
+        var sc = ctrScene(ct, i);
+        return '<figure class="wide">' + render3d(sc.boxes, { az: -30, el: 38, room: sc.room, label: sc.label, stroke: .8 }) + '<figcaption>' + sc.cap + '</figcaption></figure>';
+      }).join('') + '</div>' + (all.ctrs.length > 8 ? '<p class="meta">แสดง 8 ตู้แรก จากทั้งหมด ' + all.ctrs.length + ' ตู้</p>' : '');
+    }
+    h += '<p class="meta" style="margin-top:4mm">ขนาดภายในและน้ำหนักบรรทุกของตู้เป็นค่าโดยประมาณ การวางจริงควรเผื่อช่องว่าง ค้ำยัน และระยะประตูตู้</p>';
+    h += '<div class="sign"><div>ผู้จัดทำ</div><div>ผู้ตรวจสอบ</div><div>ผู้อนุมัติ</div></div>';
+    $('printPlan').innerHTML = h;
+  }
+  $('print-plan').addEventListener('click', function () {
+    if (!planData().items.length) { say('กรอกรายการกล่องก่อนพิมพ์แผนบรรจุ'); return; }
+    buildPrint();
+    setTimeout(function () { window.print(); }, 60);
+  });
+  window.addEventListener('beforeprint', function () { if (!$('printPlan').innerHTML && planData().items.length) buildPrint(); });
+  window.addEventListener('afterprint', function () { $('printPlan').innerHTML = ''; });
 
   function save() { try { localStorage.setItem('cft-calc-v2', JSON.stringify(S)); } catch (e) {} }
   function load() { try { var t = localStorage.getItem('cft-calc-v2'); return t ? JSON.parse(t) : null; } catch (e) { return null; } }
